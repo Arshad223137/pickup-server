@@ -101,9 +101,8 @@ app.post("/uploade", async (req, res) => {
   }
 });
 
-// app.listen(port, () => {
-//   console.log(`Server is running ${port}`);
-// });
+app.listen(port, () => {
+  console.log(`Server is running ${port}`);
+});
 
-// no app.listen for vercel
 module.exports = app;

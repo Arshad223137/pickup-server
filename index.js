@@ -3,6 +3,7 @@ const cors = require("cors");
 require("dotenv").config();
 const crypto = require("crypto");
 const { MongoClient, ServerApiVersion } = require("mongodb");
+const { log } = require("console");
 const port = process.env.PORT || 5000;
 const app = express();
 
@@ -67,6 +68,53 @@ app.get("/statements", async (req, res) => {
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: "Fetch failed" });
+  }
+});
+
+app.get("/statement-years", async (req, res) => {
+  try {
+    const summary = await getSummaryCollection();
+
+    const data = await summary.find().toArray();
+
+    const years = [
+      ...new Set(data.map((item) => item.date?.split("/")[2]).filter(Boolean)),
+    ];
+
+    res.json(years);
+  } catch (err) {
+    res.status(500).json({
+      error: "Failed to fetch years",
+    });
+  }
+});
+
+// get all
+app.get("/statements-month", async (req, res) => {
+  try {
+    const { month, year } = req.query;
+
+    let query = {};
+
+    if (month && year) {
+      const monthYear = `${month}/${year}`;
+
+      query.date = { $regex: monthYear };
+    }
+
+    // console.log(query);
+
+    const summary = await getSummaryCollection();
+
+    const data = await summary.find(query).toArray();
+
+    res.json(data);
+  } catch (err) {
+    // console.log(err);
+
+    res.status(500).json({
+      error: "Fetch failed",
+    });
   }
 });
 

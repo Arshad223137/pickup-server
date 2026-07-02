@@ -142,7 +142,7 @@ app.get("/statements-month", async (req, res) => {
 
     // console.log(query);
 
-    const summary = await getSummaryCollection();
+    const summary = await getSummaryCollection('Statements');
 
     const data = await summary.find(query).toArray();
 

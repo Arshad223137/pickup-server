@@ -2,7 +2,7 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 const crypto = require("crypto");
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const port = process.env.PORT || 5000;
 const app = express();
 
@@ -237,6 +237,9 @@ app.get("/stockmanage/:id", async (req, res) => {
   try {
     const stock = await getSummaryCollection("StockManage");
 
+    console.log(stock);
+    
+
     const id = req.params.id;
 
     // Check ObjectId
@@ -266,7 +269,7 @@ app.get("/stockmanage/:id", async (req, res) => {
   }
 });
 
-//Update
+//Update by id
 
 app.patch("/update/:id", async (req, res) => {
   try {

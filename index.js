@@ -30,9 +30,9 @@ if (!clientPromise) {
 }
 
 // get collection
-async function getSummaryCollection() {
+async function getSummaryCollection(collections) {
   const client = await clientPromise;
-  const collection = client.db("SummaryDB").collection("Statements");
+  const collection = client.db("SummaryDB").collection(collections);
 
   // 🔒 UNIQUE HASH INDEX (SAFE)
   await collection.createIndex(
@@ -55,15 +55,53 @@ function createHash(obj) {
   return crypto.createHash("sha256").update(stableString).digest("hex");
 }
 
-// routes
-app.get("/", (req, res) => {
-  res.json({ status: "Server running" });
+
+
+
+
+//verify name
+app.post("/verify-name", (req, res) => {
+  const { name } = req.body;
+
+  if (name.trim().toLowerCase() === process.env.SECRET_NAME.toLowerCase()) {
+    return res.json({
+      success: true,
+    });
+  }
+
+  res.status(401).json({
+    success: false,
+    message: "I Don't Know!",
+  });
 });
+
+//verify code
+
+app.post("/verify-code", (req, res) => {
+  const { code } = req.body;
+
+  if (code === process.env.SECRET_CODE) {
+    return res.json({
+      success: true,
+    });
+  }
+
+  res.status(401).json({
+    success: false,
+    message: "Wrong Secret Code!",
+  });
+});
+
+
+// // routes
+// app.get("/", (req, res) => {
+//   res.json({ status: "Server running" });
+// });
 
 // get all
 app.get("/statements", async (req, res) => {
   try {
-    const summary = await getSummaryCollection();
+    const summary = await getSummaryCollection('Statements');
     const data = await summary.find().toArray();
     res.json(data);
   } catch (err) {
@@ -71,9 +109,10 @@ app.get("/statements", async (req, res) => {
   }
 });
 
+// get by year
 app.get("/statement-years", async (req, res) => {
   try {
-    const summary = await getSummaryCollection();
+    const summary = await getSummaryCollection('Statements');
 
     const data = await summary.find().toArray();
 
@@ -89,7 +128,7 @@ app.get("/statement-years", async (req, res) => {
   }
 });
 
-// get all
+// get by year and month
 app.get("/statements-month", async (req, res) => {
   try {
     const { month, year } = req.query;
@@ -119,9 +158,9 @@ app.get("/statements-month", async (req, res) => {
 });
 
 // post upload
-app.post("/uploade", async (req, res) => {
+app.post("/upload", async (req, res) => {
   try {
-    const summary = await getSummaryCollection();
+    const summary = await getSummaryCollection('Statements');
     const data = req.body;
 
     // 🔒 hash create
@@ -149,8 +188,127 @@ app.post("/uploade", async (req, res) => {
   }
 });
 
-app.listen(port, () => {
-  console.log(`Server is running ${port}`);
+//-----------Stock Manage---------//
+
+//Upload stock
+
+app.post("/upload-stock", async (req, res) => {
+  try {
+    const stock = await getSummaryCollection("StockManage");
+    const data = req.body;
+
+    //hash create
+    const dataHash = createHash(data);
+
+    //duplicate cheack
+    const exists = await stock.findOne({ dataHash });
+    if (exists) {
+      return res.status(409).json({
+        message: "Exact same data already exists",
+      });
+    }
+
+    // hash save
+    data.dataHash = dataHash;
+
+    const result = await stock.insertOne(data);
+    res.json(result);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: "Duplicate data" });
+    }
+
+    res.status(500).json({ error: "Upload failed" });
+  }
 });
+
+// get all stock
+app.get("/stockmanage", async (req, res) => {
+  try {
+    const stock = await getSummaryCollection("StockManage");
+    const data = await stock.find().toArray();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: "Fetch failed" });
+  }
+});
+
+// Get Single Stock
+app.get("/stockmanage/:id", async (req, res) => {
+  try {
+    const stock = await getSummaryCollection("StockManage");
+
+    const id = req.params.id;
+
+    // Check ObjectId
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Invalid ID",
+      });
+    }
+
+    const data = await stock.findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!data) {
+      return res.status(404).json({
+        message: "Stock not found",
+      });
+    }
+
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      error: "Fetch failed",
+    });
+  }
+});
+
+//Update
+
+app.patch("/update/:id", async (req, res) => {
+  try {
+    const stock = await getSummaryCollection("StockManage");
+
+    const id = req.params.id;
+    const data = req.body;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Invalid ID",
+      });
+    }
+
+    const result = await stock.updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: data,
+      },
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({
+        message: "Stock not found",
+      });
+    }
+
+    res.json({
+      message: "Stock updated successfully",
+      result,
+    });
+  } catch (err) {
+    res.status(500).json({
+      error: "Update failed",
+    });
+  }
+});
+
+
+// app.listen(port, () => {
+//   console.log(`Server is running ${port}`);
+// });
 
 module.exports = app;

@@ -3,7 +3,6 @@ const cors = require("cors");
 require("dotenv").config();
 const crypto = require("crypto");
 const { MongoClient, ServerApiVersion } = require("mongodb");
-const { log } = require("console");
 const port = process.env.PORT || 5000;
 const app = express();
 
@@ -93,10 +92,10 @@ app.post("/verify-code", (req, res) => {
 });
 
 
-// // routes
-// app.get("/", (req, res) => {
-//   res.json({ status: "Server running" });
-// });
+// routes
+app.get("/", (req, res) => {
+  res.json({ status: "Server running" });
+});
 
 // get all
 app.get("/statements", async (req, res) => {
@@ -307,8 +306,8 @@ app.patch("/update/:id", async (req, res) => {
 });
 
 
-// app.listen(port, () => {
-//   console.log(`Server is running ${port}`);
-// });
+app.listen(port, () => {
+  console.log(`Server is running ${port}`);
+});
 
 module.exports = app;
